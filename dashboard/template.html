@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No-Show Dashboard</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <div class="identity">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.2-5 3.6 10L14 12h8"/></svg>
+        </span>
+        <div>
+          <h1 id="title">Healthcare Appointment No-Show Dashboard</h1>
+          <p class="meta" id="meta"></p>
+          <p class="meta" id="model"></p>
+        </div>
+      </div>
+      <button id="themebtn" type="button" aria-label="Change colour theme">Theme: auto</button>
+    </div>
+    <div class="banner" id="banner" role="note" hidden></div>
+    <div class="controls">
+      <label for="segment">Show</label>
+      <select id="segment" aria-describedby="segnote"></select>
+      <span class="segnote" id="segnote" aria-live="polite"></span>
+    </div>
+    <nav class="anchors" aria-label="Sections">
+      <a href="#trends">Trends</a><a href="#patients">Patients &amp; appointments</a><a href="#places">Neighbourhoods</a><a href="#predictions">Predictions</a><a href="#responsible">Responsible use</a>
+    </nav>
+  </header>
+  <main>
+    <div id="kpis" aria-label="Key figures"></div>
+    <div id="sections"></div>
+    <section class="responsible" id="responsible" aria-labelledby="h-resp">
+      <h2 id="h-resp" style="margin-top:0">Responsible use and limits</h2>
+      <ul>
+        <li><strong>Decision support only.</strong> Use the scores to decide <em>who gets an extra reminder or confirmation call</em>. Never use them to refuse, delay or de-prioritise care, or to double-book a patient without a human check.</li>
+        <li><strong>The score ranks, it does not predict.</strong> The high-risk group catches only about 4 in 10 of all no-shows, and about 6 in 10 of the people flagged would have come anyway.</li>
+        <li><strong>Uneven flagging.</strong> One cut-off flags many more young people than older people (see the fairness chart). Review it regularly and keep reminders friendly, not punitive.</li>
+        <li><strong>Data limits.</strong> Six weeks of appointments (29 Apr to 8 Jun 2016) from one region, no appointment type, neighbourhood = clinic location. Patterns here are associations, not proven causes.</li>
+        <li><strong>Keep it fresh.</strong> Re-check the model on new data before relying on it, and re-train it if its accuracy drifts.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>Built from scripts/build_dashboard.py. All figures are calculated from the project files; nothing is typed in by hand. Hover or tab to a bar for details, or use "Table view" on any chart.</footer>
+</div>
+<script>
+window.DASH = /*__DATA__*/;
+</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

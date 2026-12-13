@@ -1,0 +1,13 @@
+# Minimal packages for the prediction API / Docker image (no plotting, no notebook tools).
+#
+# IMPORTANT: scikit-learn, numpy, pandas and joblib are pinned to the EXACT versions used to train
+# outputs/model/model.joblib. A saved model file can break, or silently change its answers, under a different
+# scikit-learn version. If you retrain on a different version, update these numbers to match
+# (model_card.json -> sklearn_version_used_for_training).
+scikit-learn==1.9.1
+numpy==2.5.5
+pandas==3.1.2
+joblib==1.6.0
+fastapi>=0.115,<1
+uvicorn>=0.30
+pydantic>=2.7,<3

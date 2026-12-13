@@ -1,0 +1,19 @@
+# Keep the Docker build small: the image only needs api/ and two model files (see Dockerfile).
+.git
+**/__pycache__
+*.pyc
+data
+notebooks
+dashboard
+docs
+sql
+tests
+scripts
+outputs/query_results
+outputs/figures
+outputs/model_sample
+outputs/model/predictions.csv
+outputs/model/figures
+outputs/model/*.csv
+outputs/model/*.md
+outputs/train_full.log

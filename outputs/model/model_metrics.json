@@ -1,0 +1,376 @@
+{
+  "data_file": "data\\processed\\clean_appointments.csv",
+  "rows": 110516,
+  "no_show_rate": 0.20188027073003004,
+  "small_file_warning": false,
+  "split": {
+    "method": "StratifiedGroupKFold(5), fold 0 = test",
+    "train_rows": 88414,
+    "test_rows": 22102,
+    "test_no_show_rate": 0.2018821826079088
+  },
+  "features": {
+    "numeric": [
+      "age",
+      "lead_days",
+      "is_same_day",
+      "prev_appointments",
+      "prev_no_shows",
+      "handicap",
+      "scholarship",
+      "hypertension",
+      "diabetes",
+      "alcoholism",
+      "sms_received"
+    ],
+    "categorical": [
+      "gender",
+      "neighbourhood",
+      "appointment_weekday",
+      "age_group"
+    ],
+    "excluded": [
+      "patient_id",
+      "appointment_id",
+      "scheduled_at",
+      "appointment_date",
+      "has_handicap",
+      "no_show"
+    ]
+  },
+  "best_model": "Random Forest",
+  "selection_rule": "highest cross-validated PR-AUC inside the training data",
+  "models": {
+    "Baseline (lead time only)": {
+      "n": 22102,
+      "positives": 4462,
+      "threshold": 0.5808120687626461,
+      "accuracy": 0.526287213826803,
+      "balanced_accuracy": 0.6747689737780664,
+      "precision": 0.2892225652539994,
+      "recall": 0.9238009861048857,
+      "roc_auc": 0.7074726259845041,
+      "pr_auc": 0.3130279719889436,
+      "flagged_share": 0.6448285223056737,
+      "confusion_matrix": {
+        "tn": 7510,
+        "fp": 10130,
+        "fn": 340,
+        "tp": 4122
+      },
+      "f1": 0.44052580955434434,
+      "precision_top": 0.33642533936651586,
+      "recall_top": 0.3332586284177499,
+      "lift_top": 1.6664439378482145,
+      "ci95": {
+        "roc_auc": [
+          0.7008182973850763,
+          0.7152535872400907
+        ],
+        "pr_auc": [
+          0.30360655987462304,
+          0.32295462614758913
+        ],
+        "f1": [
+          0.43319743790752324,
+          0.44881313266948136
+        ]
+      },
+      "cv_pr_auc": 0.3053140509887861,
+      "cv_roc_auc": 0.6953546357420993
+    },
+    "Logistic Regression": {
+      "n": 22102,
+      "positives": 4462,
+      "threshold": 0.5261204011641283,
+      "accuracy": 0.6152836847344132,
+      "balanced_accuracy": 0.679039630195422,
+      "precision": 0.31723202170963366,
+      "recall": 0.7859704168534289,
+      "roc_auc": 0.7362495375409988,
+      "pr_auc": 0.36934813790569304,
+      "flagged_share": 0.5001809790969143,
+      "confusion_matrix": {
+        "tn": 10092,
+        "fp": 7548,
+        "fn": 955,
+        "tp": 3507
+      },
+      "f1": 0.45202036476122964,
+      "precision_top": 0.38031674208144794,
+      "recall_top": 0.3767368892873151,
+      "lift_top": 1.8838549156172484,
+      "ci95": {
+        "roc_auc": [
+          0.7297043674463273,
+          0.7435020382104338
+        ],
+        "pr_auc": [
+          0.35687726790488883,
+          0.38388833401437295
+        ],
+        "f1": [
+          0.44256236741155114,
+          0.4607584511582957
+        ]
+      },
+      "cv_pr_auc": 0.35804748595114433,
+      "cv_roc_auc": 0.7277780155457259
+    },
+    "Decision Tree": {
+      "n": 22102,
+      "positives": 4462,
+      "threshold": 0.5496561619941468,
+      "accuracy": 0.6400325762374446,
+      "balanced_accuracy": 0.6743694041190359,
+      "precision": 0.32575304209056455,
+      "recall": 0.7319587628865979,
+      "roc_auc": 0.7346339865693775,
+      "pr_auc": 0.35752939726719146,
+      "flagged_share": 0.453624106415709,
+      "confusion_matrix": {
+        "tn": 10880,
+        "fp": 6760,
+        "fn": 1196,
+        "tp": 3266
+      },
+      "f1": 0.450855880728879,
+      "precision_top": 0.3918552036199095,
+      "recall_top": 0.38816674137158225,
+      "lift_top": 1.9410093479173554,
+      "ci95": {
+        "roc_auc": [
+          0.7275833091848957,
+          0.7421499906272552
+        ],
+        "pr_auc": [
+          0.3463807693542761,
+          0.368349726034465
+        ],
+        "f1": [
+          0.4415539642074722,
+          0.4598411932639539
+        ]
+      },
+      "cv_pr_auc": 0.3489692085113114,
+      "cv_roc_auc": 0.7258311815554577
+    },
+    "Random Forest": {
+      "n": 22102,
+      "positives": 4462,
+      "threshold": 0.522085090645051,
+      "accuracy": 0.6128404669260701,
+      "balanced_accuracy": 0.6824480673787519,
+      "precision": 0.3176271488376236,
+      "recall": 0.7991931869116988,
+      "roc_auc": 0.7439833067546456,
+      "pr_auc": 0.37930427692757707,
+      "flagged_share": 0.5079630802642294,
+      "confusion_matrix": {
+        "tn": 9979,
+        "fp": 7661,
+        "fn": 896,
+        "tp": 3566
+      },
+      "f1": 0.4545860156797757,
+      "precision_top": 0.3929864253393665,
+      "recall_top": 0.38928731510533393,
+      "lift_top": 1.946612723633052,
+      "ci95": {
+        "roc_auc": [
+          0.7367358089968208,
+          0.7518789226461418
+        ],
+        "pr_auc": [
+          0.36724247281998185,
+          0.39074355005824457
+        ],
+        "f1": [
+          0.446138852475511,
+          0.46376141985633157
+        ]
+      },
+      "cv_pr_auc": 0.3621506371792498,
+      "cv_roc_auc": 0.7327026953242709
+    },
+    "Linear SVM": {
+      "n": 22102,
+      "positives": 4462,
+      "threshold": 0.2253051939377534,
+      "accuracy": 0.6199891412541851,
+      "balanced_accuracy": 0.6781366917004363,
+      "precision": 0.31872179758725483,
+      "recall": 0.7756611385029135,
+      "roc_auc": 0.7365747580221391,
+      "pr_auc": 0.3698788444624901,
+      "flagged_share": 0.4913130033481133,
+      "confusion_matrix": {
+        "tn": 10242,
+        "fp": 7398,
+        "fn": 1001,
+        "tp": 3461
+      },
+      "f1": 0.4517981854970302,
+      "precision_top": 0.38280542986425337,
+      "recall_top": 0.37920215150156883,
+      "lift_top": 1.8961823421917812,
+      "ci95": {
+        "roc_auc": [
+          0.7301071999110055,
+          0.7438619774829737
+        ],
+        "pr_auc": [
+          0.35757966596196294,
+          0.384395813460671
+        ],
+        "f1": [
+          0.44199955926237194,
+          0.46034956060820015
+        ]
+      },
+      "cv_pr_auc": 0.35810181091758647,
+      "cv_roc_auc": 0.7276716094818696
+    }
+  },
+  "temporal_check": {
+    "Baseline (lead time only)": {
+      "roc_auc": 0.6861469888273961,
+      "pr_auc": 0.2746651571442944
+    },
+    "Logistic Regression": {
+      "roc_auc": 0.7269732725133807,
+      "pr_auc": 0.33729855057272823
+    },
+    "Decision Tree": {
+      "roc_auc": 0.7207426620743735,
+      "pr_auc": 0.31139976822070725
+    },
+    "Random Forest": {
+      "roc_auc": 0.7300857490012918,
+      "pr_auc": 0.3324436726006745
+    },
+    "Linear SVM": {
+      "roc_auc": 0.726844989623902,
+      "pr_auc": 0.3372020998825597
+    },
+    "_info": {
+      "train_until": "2016-05-30",
+      "train_rows": 79788,
+      "test_rows": 30728,
+      "test_no_show_rate": 0.18383884405102838
+    }
+  },
+  "fairness_summary": {
+    "gender": {
+      "recall_gap": 0.0026215572636703044,
+      "recall_highest": "M",
+      "recall_lowest": "F",
+      "recall_gap_ci_clear": false,
+      "fpr_gap": 0.0414322341802385,
+      "fpr_highest": "F",
+      "fpr_lowest": "M",
+      "fpr_gap_ci_clear": true,
+      "flagged_ratio_min_over_max": 0.9331515237068068
+    },
+    "age group": {
+      "recall_gap": 0.6404804753757294,
+      "recall_highest": "18-34",
+      "recall_lowest": "65+",
+      "recall_gap_ci_clear": true,
+      "fpr_gap": 0.419866749940745,
+      "fpr_highest": "35-49",
+      "fpr_lowest": "65+",
+      "fpr_gap_ci_clear": true,
+      "flagged_ratio_min_over_max": 0.26865052425133895
+    },
+    "scholarship": {
+      "recall_gap": 0.132921160509492,
+      "recall_highest": "1",
+      "recall_lowest": "0",
+      "recall_gap_ci_clear": true,
+      "fpr_gap": 0.08354718837981212,
+      "fpr_highest": "1",
+      "fpr_lowest": "0",
+      "fpr_gap_ci_clear": true,
+      "flagged_ratio_min_over_max": 0.8222762942547226
+    }
+  },
+  "fairness_summary_top20": {
+    "gender": {
+      "recall_gap": 0.03197827114667412,
+      "recall_highest": "F",
+      "recall_lowest": "M",
+      "recall_gap_ci_clear": false,
+      "fpr_gap": 0.033195390620534865,
+      "fpr_highest": "F",
+      "fpr_lowest": "M",
+      "fpr_gap_ci_clear": true,
+      "flagged_ratio_min_over_max": 0.838258486308469
+    },
+    "age group": {
+      "recall_gap": 0.709074414187364,
+      "recall_highest": "18-34",
+      "recall_lowest": "65+",
+      "recall_gap_ci_clear": true,
+      "fpr_gap": 0.3978021978021978,
+      "fpr_highest": "13-17",
+      "fpr_lowest": "65+",
+      "fpr_gap_ci_clear": true,
+      "flagged_ratio_min_over_max": 0.0007268828695045747
+    },
+    "scholarship": {
+      "recall_gap": 0.25385026759715645,
+      "recall_highest": "1",
+      "recall_lowest": "0",
+      "recall_gap_ci_clear": true,
+      "fpr_gap": 0.10357382062263135,
+      "fpr_highest": "1",
+      "fpr_lowest": "0",
+      "fpr_gap_ci_clear": true,
+      "flagged_ratio_min_over_max": 0.5597354096020621
+    }
+  },
+  "top20_score_cutoff": 0.635615641986722,
+  "top20_flagged_share_by_age_group": {
+    "0-12": 0.225951311746632,
+    "13-17": 0.4669848846459825,
+    "18-34": 0.43987730061349695,
+    "35-49": 0.15985384791048185,
+    "50-64": 0.005910434189588543,
+    "65+": 0.00033944331296673454
+  },
+  "decile_actual_rate": [
+    0.0194,
+    0.0294,
+    0.043,
+    0.1163,
+    0.2136,
+    0.2398,
+    0.2652,
+    0.3063,
+    0.3579,
+    0.4279
+  ],
+  "feature_importance": {
+    "age": 0.0241,
+    "lead_days": 0.06927,
+    "is_same_day": 0.03362,
+    "prev_appointments": 0.00219,
+    "prev_no_shows": 0.01974,
+    "handicap": 0.00042,
+    "scholarship": 0.00241,
+    "hypertension": 0.00072,
+    "diabetes": 0.00084,
+    "alcoholism": 0.00111,
+    "sms_received": 0.00817,
+    "gender": 0.00379,
+    "neighbourhood": 0.00938,
+    "appointment_weekday": 0.003,
+    "age_group": 0.01808
+  },
+  "seed": 42,
+  "versions": {
+    "python": "3.14.4",
+    "sklearn": "1.9.1"
+  }
+}

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>No-Show Prediction — Infographic</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #08152e;
+    --navy2: #102a56;
+    --ink: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --line: rgba(15, 23, 42, .09);
+    --teal: #0d9488;
+    --cyan: #06b6d4;
+    --purple: #6d28d9;
+    --orange: #f97316;
+    --green: #10b981;
+  }
+  html, body { width: 2560px; height: 1440px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 620px at 88% -12%, rgba(109, 40, 217, .12), transparent 62%),
+      radial-gradient(900px 520px at 6% 108%, rgba(6, 182, 212, .12), transparent 62%),
+      #f4f8fc;
+    position: relative;
+  }
+  .header {
+    position: absolute; inset: 0 0 auto 0; height: 118px;
+    display: flex; align-items: center; gap: 22px; padding: 0 64px;
+    background: linear-gradient(100deg, #07132a 0%, #0f2850 55%, #123a6b 100%);
+    color: #fff;
+  }
+  .header::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: linear-gradient(90deg, #06b6d4, #6d28d9 45%, #f97316 100%);
+  }
+  .logo {
+    width: 64px; height: 64px; border-radius: 18px; flex: none;
+    display: grid; place-items: center; font-weight: 800; font-size: 19px; letter-spacing: .6px;
+    background: linear-gradient(135deg, #06b6d4, #6d28d9);
+    box-shadow: 0 10px 26px rgba(6, 182, 212, .35);
+  }
+  .brand { line-height: 1.28; }
+  .brand .b1 { font-size: 22px; font-weight: 800; letter-spacing: .4px; }
+  .brand .b2 { font-size: 11px; letter-spacing: 2.1px; text-transform: uppercase; color: #9fb3d1; }
+  .brand .b3 { font-size: 12px; font-weight: 700; color: #67e8f9; }
+  .headline { margin-left: auto; text-align: right; line-height: 1.15; }
+  .headline .h1 { font-size: 32px; font-weight: 800; letter-spacing: -.4px; }
+  .headline .h2 { font-size: 12.5px; color: #b9c8dd; margin-top: 4px; letter-spacing: .3px; }
+
+  .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: 2.2px; color: var(--faint); text-transform: uppercase; }
+  .eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+
+  .hero { position: absolute; top: 142px; left: 64px; right: 64px; height: 210px; display: flex; gap: 34px; }
+  .hero-copy { width: 1010px; }
+  .hero-line { display: flex; align-items: flex-end; gap: 18px; margin-top: 12px; }
+  .hero-line .big {
+    font-size: 96px; line-height: .92; font-weight: 800; letter-spacing: -4px;
+    background: linear-gradient(120deg, #0b1b3a 10%, #1d4ed8 55%, #6d28d9 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero-line .sub { font-size: 27px; line-height: 1.05; font-weight: 700; color: #1e293b; padding-bottom: 8px; }
+  .hero p { margin-top: 16px; width: 960px; font-size: 17.5px; line-height: 1.45; color: #334155; }
+  .hero p b { color: var(--ink); }
+  .stats { margin-left: auto; display: grid; grid-template-columns: repeat(2, 232px); grid-auto-rows: 99px; gap: 12px; align-content: center; }
+  .stat {
+    border-radius: 18px; padding: 16px 18px; background: rgba(255, 255, 255, .72);
+    border: 1px solid rgba(255, 255, 255, .9);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, .07), inset 0 1px 0 rgba(255, 255, 255, .9);
+    backdrop-filter: blur(10px);
+  }
+  .stat .v { font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
+  .stat .l { margin-top: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; color: var(--faint); text-transform: uppercase; }
+  .stat:nth-child(1) .v { color: #0d9488; }
+  .stat:nth-child(2) .v { color: #1d4ed8; }
+  .stat:nth-child(3) .v { color: #6d28d9; }
+  .stat:nth-child(4) .v { color: #f97316; }
+
+  .card {
+    position: absolute; border-radius: 24px; background: #fff; border: 1px solid var(--line);
+    box-shadow: 0 20px 44px rgba(15, 23, 42, .07), 0 2px 6px rgba(15, 23, 42, .04);
+    padding: 24px 28px; overflow: hidden;
+  }
+  .card.glass { background: rgba(255, 255, 255, .8); backdrop-filter: blur(10px); }
+  .card-head { display: flex; align-items: center; gap: 12px; }
+  .icon-tile {
+    width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; color: #fff;
+  }
+  .icon-tile svg { width: 22px; height: 22px; }
+  .icon-tile svg, .mini .mi svg, .feature .fi svg, .step .bubble svg {
+    fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .t-teal { background: linear-gradient(135deg, #0d9488, #06b6d4); }
+  .t-blue { background: linear-gradient(135deg, #1d4ed8, #06b6d4); }
+  .t-purple { background: linear-gradient(135deg, #6d28d9, #4338ca); }
+  .t-orange { background: linear-gradient(135deg, #f97316, #f59e0b); }
+  .t-green { background: linear-gradient(135deg, #10b981, #0d9488); }
+  .t-navy { background: linear-gradient(135deg, #0f2850, #1d4ed8); }
+  .card h3 { font-size: 21px; font-weight: 800; letter-spacing: -.2px; }
+  .card .kicker { margin-left: auto; font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px; color: var(--faint); text-transform: uppercase; }
+  .card p.lead { margin-top: 12px; font-size: 15.5px; line-height: 1.42; color: var(--muted); }
+  .card p.lead b { color: var(--ink); }
+
+  .row2 { top: 376px; height: 244px; }
+  .problem { left: 64px; width: 1200px; }
+  .solution { left: 1296px; width: 1200px; }
+  .mini-grid { display: flex; gap: 16px; margin-top: 16px; }
+  .mini {
+    flex: 1; border-radius: 16px; padding: 14px 16px; background: #f7fafc; border: 1px solid #e6eef5;
+  }
+  .mini .mi { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #fff; border: 1px solid var(--line); color: #0d9488; }
+  .mini .mi svg { width: 17px; height: 17px; }
+  .mini .mt { margin-top: 8px; font-size: 14px; font-weight: 800; }
+  .mini .md { margin-top: 3px; font-size: 12px; line-height: 1.32; color: var(--faint); }
+  .flow { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+  .flow .node {
+    flex: 1; border-radius: 14px; padding: 14px 10px; text-align: center; background: #f0fdfa;
+    border: 1px solid #ccfbf1; font-size: 14px; font-weight: 800; color: #115e59; line-height: 1.25;
+  }
+  .flow .node span { display: block; font-size: 10.5px; font-weight: 600; color: #0f766e; margin-top: 3px; }
+  .flow .arw { color: #0d9488; font-size: 20px; font-weight: 800; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 9px 14px; border-radius: 999px;
+    background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 13px; font-weight: 700;
+  }
+  .pill b { font-weight: 800; }
+
+  .row3 { top: 644px; height: 276px; }
+  .features { left: 64px; width: 760px; }
+  .arch { left: 856px; width: 1640px; }
+  .feature-list { margin-top: 14px; display: grid; grid-template-rows: repeat(3, 1fr); gap: 8px; }
+  .feature { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 8px 10px; background: #f8fbfd; border: 1px solid #e8eff5; }
+  .feature .fi { width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center; background: #fff; border: 1px solid var(--line); color: #6d28d9; }
+  .feature .fi svg { width: 17px; height: 17px; }
+  .feature .ft { font-size: 14.5px; font-weight: 800; }
+  .feature .fd { font-size: 11.5px; color: var(--faint); margin-top: 1px; }
+
+  .roadmap { position: relative; margin-top: 22px; }
+  .roadmap .track { position: absolute; left: 30px; right: 30px; top: 34px; height: 2px; background: linear-gradient(90deg, #0d9488, #1d4ed8 45%, #6d28d9 72%, #f97316); opacity: .45; }
+  .steps { position: relative; display: flex; gap: 18px; }
+  .step { flex: 1; text-align: center; }
+  .step .bubble {
+    width: 68px; height: 68px; margin: 0 auto; border-radius: 20px; display: grid; place-items: center; color: #fff;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, .16);
+  }
+  .step .bubble svg { width: 30px; height: 30px; }
+  .step .st { margin-top: 10px; font-size: 15px; font-weight: 800; }
+  .step .sd { font-size: 12px; line-height: 1.32; color: var(--faint); margin-top: 3px; }
+  .arch-note { margin-top: 14px; font-size: 12.5px; color: var(--faint); }
+  .arch-note b { color: #0f172a; }
+  .arch-note code { font-family: Consolas, monospace; font-size: 12.5px; color: #0d9488; font-weight: 700; }
+
+  .row4 { top: 944px; height: 226px; padding: 20px 24px; }
+  .ai { left: 64px; width: 960px; }
+  .ai-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+  .metric { border-radius: 12px; background: #f8fbfd; border: 1px solid #e8eff5; padding: 8px 12px; display: flex; align-items: baseline; gap: 10px; }
+  .metric .mv { font-size: 24px; font-weight: 800; color: #1d4ed8; letter-spacing: -.6px; }
+  .metric:nth-child(2) .mv { color: #6d28d9; }
+  .metric:nth-child(3) .mv { color: #0d9488; }
+  .metric:nth-child(4) .mv { color: #f97316; }
+  .metric .ml { font-size: 11.5px; line-height: 1.25; color: var(--faint); font-weight: 600; }
+  .ai-note { margin-top: 8px; font-size: 10.8px; line-height: 1.3; color: var(--faint); white-space: nowrap; }
+  .ai-note b { color: #0f172a; }
+
+  .tech { left: 1056px; width: 760px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .badge {
+    font-size: 12px; font-weight: 700; color: #1e293b; padding: 7px 11px; border-radius: 9px;
+    background: #f8fafc; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .badge i { width: 6px; height: 6px; border-radius: 50%; background: #0d9488; }
+  .badge:nth-child(4n+2) i { background: #1d4ed8; }
+  .badge:nth-child(4n+3) i { background: #6d28d9; }
+  .badge:nth-child(4n+4) i { background: #f97316; }
+  .tech-note { margin-top: 12px; font-size: 11.5px; color: var(--faint); }
+
+  .timeline { left: 1848px; width: 672px; }
+  .tl { margin-top: 8px; position: relative; padding-left: 26px; }
+  .tl::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 2px; width: 2px; background: #dbe6f0; }
+  .tl-row { position: relative; padding: 2px 0 4px; }
+  .tl-row::before { content: ""; position: absolute; left: -25px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: #0d9488; border: 2px solid #fff; box-shadow: 0 0 0 2px #ccfbf1; }
+  .tl-row:nth-child(2)::before { background: #1d4ed8; box-shadow: 0 0 0 2px #dbeafe; }
+  .tl-row:nth-child(3)::before { background: #6d28d9; box-shadow: 0 0 0 2px #ede9fe; }
+  .tl-row:nth-child(4)::before { background: #f97316; box-shadow: 0 0 0 2px #ffedd5; }
+  .tl-row .tt { font-size: 12.8px; font-weight: 800; }
+  .tl-row .td { font-size: 10.3px; color: var(--faint); margin-top: 1px; }
+
+  .row5 { top: 1194px; height: 144px; }
+  .deploy { left: 64px; width: 800px; }
+  .deliver { left: 896px; width: 800px; }
+  .future { left: 1728px; width: 792px; }
+  .row5 .icon-tile { width: 34px; height: 34px; border-radius: 10px; }
+  .row5 .icon-tile svg { width: 19px; height: 19px; }
+  .row5 h3 { font-size: 17px; }
+  .compact { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .compact span { font-size: 12px; color: #334155; display: inline-flex; align-items: center; gap: 6px; }
+  .compact span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #0d9488; }
+  .compact.two span { width: 46%; }
+  .row5 .note { font-size: 11px; color: var(--faint); margin-top: 8px; }
+
+  .outcomes {
+    position: absolute; left: 64px; right: 64px; bottom: 24px; height: 58px; border-radius: 16px;
+    background: linear-gradient(100deg, #07132a, #102a56 55%, #123a6b);
+    display: flex; align-items: center; padding: 0 24px; color: #fff;
+    box-shadow: 0 14px 30px rgba(8, 21, 46, .25);
+  }
+  .outcomes .ol { font-size: 11.5px; font-weight: 800; letter-spacing: 2px; color: #67e8f9; text-transform: uppercase; }
+  .outcomes .om { display: flex; align-items: center; gap: 0; margin-left: auto; }
+  .outcomes .om div { font-size: 14px; font-weight: 700; padding: 0 22px; border-left: 1px solid rgba(255,255,255,.18); }
+  .outcomes .om div b { color: #67e8f9; font-size: 16px; }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 19.2a1.4 1.4 0 0 0 1.2 2.1h16a1.4 1.4 0 0 0 1.2-2.1L12 3Z"/><path d="M12 9v5"/><path d="M12 17.6h.01"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-1.6A3.4 3.4 0 0 0 12.6 15H6.4A3.4 3.4 0 0 0 3 18.4V20"/><circle cx="9.5" cy="8" r="3.4"/><path d="M21 20v-1.6a3.4 3.4 0 0 0-2.6-3.3"/><path d="M15.5 4.7a3.4 3.4 0 0 1 0 6.6"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.4" rx="7.5" ry="3"/><path d="M4.5 5.4v6.2c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V5.4"/><path d="M4.5 11.6v6.2c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6.2"/></symbol>
+  <symbol id="i-broom" viewBox="0 0 24 24"><path d="M14.5 4.5 20 10l-3 3-5.5-5.5 3-3Z"/><path d="m11 8.5-6.8 6.8a2.2 2.2 0 0 0-.6 1.6l.2 2.3 2.3.2a2.2 2.2 0 0 0 1.6-.6l6.8-6.8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="13" width="2.6" height="4.5"/><rect x="11.2" y="9.5" width="2.6" height="8"/><rect x="15.4" y="6.5" width="2.6" height="11"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9h17M9 9v11.5"/></symbol>
+  <symbol id="i-api" viewBox="0 0 24 24"><path d="M8 8H6.4A2.4 2.4 0 0 0 4 10.4v3.2A2.4 2.4 0 0 0 6.4 16H8"/><path d="M16 8h1.6a2.4 2.4 0 0 1 2.4 2.4v3.2a2.4 2.4 0 0 1-2.4 2.4H16"/><path d="m13 7-2 10"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 5.8v5.4c0 4.3 2.9 7.7 7 9.8 4.1-2.1 7-5.5 7-9.8V5.8L12 3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 4.8-9 4.8-9-4.8L12 3Z"/><path d="m3 12.2 9 4.8 9-4.8"/><path d="m3 16.6 9 4.8 9-4.8"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.2a4 4 0 0 0 .6-8 5.8 5.8 0 0 0-11.2-1.2A3.9 3.9 0 0 0 7 18.5Z"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="m12 2.8 8.5 4.4v9.6L12 21.2 3.5 16.8V7.2L12 2.8Z"/><path d="m3.5 7.2 8.5 4.4 8.5-4.4M12 11.6v9.6M7.7 5 16 9.4"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M14 4.5c2.6-1.7 5.5-1.6 5.5-1.6s.1 2.9-1.6 5.5L12.6 14l-2.6-2.6L14 4.5Z"/><path d="m9.4 10.8-3.9.7 1.3-3.7 3.5-1.3M13.2 14.6l-.7 3.9 3.7-1.3 1.3-3.5"/><circle cx="15.6" cy="8.4" r="1.2"/><path d="M7.2 16.8c-1.2 1.2-1.5 3.4-1.5 3.4s2.2-.3 3.4-1.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3H6a1.6 1.6 0 0 0-1.6 1.6v14.8A1.6 1.6 0 0 0 6 21h12a1.6 1.6 0 0 0 1.6-1.6V9.1L13.5 3Z"/><path d="M13.5 3v6.1h6.1"/></symbol>
+</svg>
+
+<div class="header">
+  <div class="logo">DEPI</div>
+  <div class="brand">
+    <div class="b1">DEPI</div>
+    <div class="b2">Digital Egypt Pioneers Initiative</div>
+    <div class="b3">Track: AI &amp; Data Science</div>
+  </div>
+  <div class="headline">
+    <div class="h1">Healthcare Appointment No-Show Prediction</div>
+    <div class="h2">A decision-support prototype built from six weeks of public clinic data · 2016</div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="dot"></span> Overview</div>
+    <div class="hero-line">
+      <div class="big">1 in 5</div>
+      <div class="sub">booked appointments<br>is missed</div>
+    </div>
+    <p>We turned <b>110,527 raw appointments</b> into a leakage-free pipeline, a comparison of five models and a ranked shortlist that helps clinic staff focus reminder calls — <b>responsibly</b>.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="v">110,527</div><div class="l">appointments</div></div>
+    <div class="stat"><div class="v">62,299</div><div class="l">patients</div></div>
+    <div class="stat"><div class="v">81</div><div class="l">neighbourhoods</div></div>
+    <div class="stat"><div class="v">6 weeks</div><div class="l">Apr – Jun 2016</div></div>
+  </div>
+</div>
+
+<div class="card problem row2">
+  <div class="card-head">
+    <div class="icon-tile t-orange"><svg><use href="#i-alert"/></svg></div>
+    <h3>Business Problem</h3>
+    <div class="kicker">20.2% of bookings</div>
+  </div>
+  <p class="lead">Every empty slot is staff time and a longer wait for someone else. No-shows are <b>not random</b> — they cluster by how far ahead a visit is booked, by age and by earlier behaviour.</p>
+  <div class="mini-grid">
+    <div class="mini"><div class="mi"><svg><use href="#i-clock"/></svg></div><div class="mt">Long waits hurt</div><div class="md">33.0% missed when booked 31+ days ahead vs 4.65% same-day</div></div>
+    <div class="mini"><div class="mi"><svg><use href="#i-users"/></svg></div><div class="mt">Capacity lost</div><div class="md">22,319 no-shows in six weeks — slots other patients could use</div></div>
+    <div class="mini"><div class="mi"><svg><use href="#i-calendar"/></svg></div><div class="mt">Not predictable by hand</div><div class="md">Risk depends on many weak signals, not one obvious rule</div></div>
+  </div>
+</div>
+
+<div class="card solution row2">
+  <div class="card-head">
+    <div class="icon-tile t-green"><svg><use href="#i-target"/></svg></div>
+    <h3>Solution</h3>
+    <div class="kicker">Decision support only</div>
+  </div>
+  <p class="lead">A reproducible pipeline cleans and joins the data, compares five models on one fair split, then <b>ranks every appointment by risk</b> so staff can act on the riskiest slice.</p>
+  <div class="flow">
+    <div class="node">Clean &amp; join<span>110,516 rows</span></div>
+    <div class="arw">→</div>
+    <div class="node">Rank risk<span>15 features</span></div>
+    <div class="arw">→</div>
+    <div class="node">Remind the top 20%<span>extra reminder or call</span></div>
+  </div>
+  <div class="pill"><b>1.95×</b> more no-shows than random in the riskiest 20% · never used to deny care</div>
+</div>
+
+<div class="card features row3">
+  <div class="card-head">
+    <div class="icon-tile t-purple"><svg><use href="#i-grid"/></svg></div>
+    <h3>Core Features</h3>
+  </div>
+  <div class="feature-list">
+    <div class="feature"><div class="fi"><svg><use href="#i-dash"/></svg></div><div><div class="ft">Offline dashboard</div><div class="fd">15 views, 14 segments, every chart has a table</div></div></div>
+    <div class="feature"><div class="fi"><svg><use href="#i-db"/></svg></div><div><div class="ft">SQL analysis layer</div><div class="fd">4 tables, constraints and 12 saved queries</div></div></div>
+    <div class="feature"><div class="fi"><svg><use href="#i-layers"/></svg></div><div><div class="ft">Risk tiers</div><div class="fd">High 20% · Medium 30% · Low 50%</div></div></div>
+  </div>
+</div>
+
+<div class="card arch row3">
+  <div class="card-head">
+    <div class="icon-tile t-blue"><svg><use href="#i-layers"/></svg></div>
+    <h3>Architecture</h3>
+    <div class="kicker">Left to right · one reproducible pipeline</div>
+  </div>
+  <div class="roadmap">
+    <div class="track"></div>
+    <div class="steps">
+      <div class="step"><div class="bubble t-teal"><svg><use href="#i-file"/></svg></div><div class="st">Raw CSV</div><div class="sd">110,527 rows<br>14 columns</div></div>
+      <div class="step"><div class="bubble t-blue"><svg><use href="#i-db"/></svg></div><div class="st">MySQL 8</div><div class="sd">4 tables<br>12 queries</div></div>
+      <div class="step"><div class="bubble t-purple"><svg><use href="#i-broom"/></svg></div><div class="st">Clean + EDA</div><div class="sd">110,516 rows<br>9 charts</div></div>
+      <div class="step"><div class="bubble t-navy"><svg><use href="#i-cpu"/></svg></div><div class="st">5 models</div><div class="sd">grouped CV<br>fairness check</div></div>
+      <div class="step"><div class="bubble t-teal"><svg><use href="#i-dash"/></svg></div><div class="st">Dashboard</div><div class="sd">15 views<br>offline HTML</div></div>
+      <div class="step"><div class="bubble t-orange"><svg><use href="#i-api"/></svg></div><div class="st">FastAPI</div><div class="sd">4 endpoints<br>input guards</div></div>
+    </div>
+  </div>
+  <div class="arch-note">Rebuilt end to end with <code>python run_pipeline.py</code> · 8 ordered steps · a from-scratch rebuild matched every saved result.</div>
+</div>
+
+<div class="card ai row4">
+  <div class="card-head">
+    <div class="icon-tile t-purple"><svg><use href="#i-cpu"/></svg></div>
+    <h3>AI Components</h3>
+    <div class="kicker">Random Forest · 5 algorithms compared</div>
+  </div>
+  <div class="ai-grid">
+    <div class="metric"><div class="mv">0.744</div><div class="ml">ROC-AUC on 22,102 unseen appointments</div></div>
+    <div class="metric"><div class="mv">0.379</div><div class="ml">PR-AUC; random guessing gives 0.202</div></div>
+    <div class="metric"><div class="mv">79.9%</div><div class="ml">of no-shows caught at the F1 cut-off</div></div>
+    <div class="metric"><div class="mv">15</div><div class="ml">features; identifiers and raw dates excluded</div></div>
+  </div>
+  <div class="ai-note"><b>Patient-grouped 5-fold CV</b> · class-weight balanced · temporal check 0.730 · age-fairness gap documented · score is a <b>ranking</b>, not a probability.</div>
+</div>
+
+<div class="card tech row4">
+  <div class="card-head">
+    <div class="icon-tile t-teal"><svg><use href="#i-code"/></svg></div>
+    <h3>Tech Stack</h3>
+  </div>
+  <div class="badges">
+    <span class="badge"><i></i>Python</span>
+    <span class="badge"><i></i>pandas</span>
+    <span class="badge"><i></i>NumPy</span>
+    <span class="badge"><i></i>scikit-learn</span>
+    <span class="badge"><i></i>matplotlib</span>
+    <span class="badge"><i></i>Plotly</span>
+    <span class="badge"><i></i>Dash</span>
+    <span class="badge"><i></i>MySQL</span>
+    <span class="badge"><i></i>PyMySQL</span>
+    <span class="badge"><i></i>FastAPI</span>
+    <span class="badge"><i></i>Dockerfile</span>
+    <span class="badge"><i></i>GitHub</span>
+  </div>
+  <div class="tech-note">Only tools actually used in the project; the stand-alone HTML dashboard needs just a browser.</div>
+</div>
+
+<div class="card timeline row4">
+  <div class="card-head">
+    <div class="icon-tile t-orange"><svg><use href="#i-clock"/></svg></div>
+    <h3>Timeline</h3>
+  </div>
+  <div class="tl">
+    <div class="tl-row"><div class="tt">01 · Database &amp; SQL</div><div class="td">schema, loader, 12 queries</div></div>
+    <div class="tl-row"><div class="tt">02 · Cleaning &amp; EDA</div><div class="td">rules, notebook, 9 charts</div></div>
+    <div class="tl-row"><div class="tt">03 · Machine Learning</div><div class="td">5 models, fairness, model card</div></div>
+    <div class="tl-row"><div class="tt">04 · Dashboard &amp; report</div><div class="td">HTML + Dash, report, tests</div></div>
+  </div>
+</div>
+
+<div class="card deploy row5">
+  <div class="card-head">
+    <div class="icon-tile t-blue"><svg><use href="#i-cloud"/></svg></div>
+    <h3>Deployment</h3>
+  </div>
+  <div class="compact">
+    <span>Offline HTML dashboard</span>
+    <span>Dash app on localhost</span>
+    <span>FastAPI service</span>
+    <span>Dockerfile for the API</span>
+  </div>
+  <div class="note">No server needed for the HTML version; the model card and API policy ship with the artefacts.</div>
+</div>
+
+<div class="card deliver row5">
+  <div class="card-head">
+    <div class="icon-tile t-purple"><svg><use href="#i-package"/></svg></div>
+    <h3>Deliverables</h3>
+  </div>
+  <div class="compact two">
+    <span>Code + README</span>
+    <span>12 SQL results</span>
+    <span>EDA notebook + charts</span>
+    <span>Model card + metrics</span>
+    <span>Business report</span>
+    <span>43 automated checks</span>
+  </div>
+</div>
+
+<div class="card future row5">
+  <div class="card-head">
+    <div class="icon-tile t-orange"><svg><use href="#i-rocket"/></svg></div>
+    <h3>Future Improvements</h3>
+  </div>
+  <div class="compact">
+    <span>Add appointment type</span>
+    <span>External local validation</span>
+    <span>Age-specific calibration</span>
+    <span>Prospective reminder pilot</span>
+  </div>
+</div>
+
+<div class="outcomes">
+  <div class="ol">Project Outcomes</div>
+  <div class="om">
+    <div><b>0.744</b> ROC-AUC</div>
+    <div><b>38.9%</b> of no-shows in top 20%</div>
+    <div><b>15</b> dashboard views</div>
+    <div><b>43</b> checks passed</div>
+  </div>
+</div>
+</body>
+</html>

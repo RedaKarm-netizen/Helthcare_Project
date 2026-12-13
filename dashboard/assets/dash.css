@@ -1,0 +1,56 @@
+/* dash.css - styling for the Dash app (Dash loads every file in this assets/ folder automatically).
+   Same design tokens as the stand-alone HTML dashboard, so both versions look like one product. */
+:root {
+  --page: #eef4f8; --surface: #ffffff; --surface-2: #f5f9fc;
+  --ink: #0f2a3f; --ink2: #46617a; --muted: #7b93a8;
+  --border: rgba(15, 42, 63, .09);
+  --brand-1: #0b3b5c; --brand-2: #0f766e; --brand-3: #14b8a6;
+  --shadow: 0 8px 24px rgba(15, 42, 63, .07);
+  --shadow-lg: 0 18px 44px rgba(15, 42, 63, .14);
+}
+body { margin: 0; color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(900px 480px at 10% -10%, rgba(20, 184, 166, .13), transparent 60%),
+    radial-gradient(760px 420px at 96% 2%, rgba(59, 130, 246, .11), transparent 55%),
+    var(--page);
+  background-attachment: fixed; }
+body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 5px; z-index: 10;
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-3) 55%, #f97316); }
+.page { max-width: 1240px; margin: 0 auto; padding: 28px 16px 56px; }
+.page h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.015em; color: var(--brand-1); }
+.page h1::after { content: ""; display: block; width: 56px; height: 4px; margin-top: 10px; border-radius: 4px;
+  background: linear-gradient(90deg, var(--brand-3), var(--brand-2)); }
+.page h2 { display: flex; align-items: center; gap: 10px; font-size: 19px; margin: 40px 0 6px; letter-spacing: -.01em; }
+.page h2::before { content: ""; width: 6px; height: 22px; border-radius: 6px; flex: none;
+  background: linear-gradient(180deg, var(--brand-3), var(--brand-2)); }
+.muted { color: var(--ink2); }
+.banner { margin: 14px 0; padding: 11px 14px; border: 1px solid rgba(245, 158, 11, .45); border-left: 4px solid #f59e0b;
+  border-radius: 12px; background: #fff7ed; color: #7c2d12; font-size: 13.5px; }
+.controls { display: flex; gap: 12px; align-items: center; margin: 20px 0; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; box-shadow: var(--shadow); }
+.controls label { font-weight: 650; color: var(--ink2); }
+.controls .dropdown { min-width: 320px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.tile { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 17px 19px 15px; box-shadow: var(--shadow); }
+.tile::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
+  background: linear-gradient(90deg, var(--a1, var(--brand-3)), var(--a2, var(--brand-2))); }
+.tile:nth-child(6n+1) { --a1: #14b8a6; --a2: #0ea5e9; }
+.tile:nth-child(6n+2) { --a1: #3b82f6; --a2: #6366f1; }
+.tile:nth-child(6n+3) { --a1: #f97316; --a2: #f59e0b; }
+.tile:nth-child(6n+4) { --a1: #8b5cf6; --a2: #d946ef; }
+.tile:nth-child(6n+5) { --a1: #10b981; --a2: #14b8a6; }
+.tile:nth-child(6n) { --a1: #f43f5e; --a2: #fb923c; }
+.tile .label, .tile .sub { color: var(--ink2); font-size: 12.5px; }
+.tile .label { color: var(--muted); font-size: 11.5px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+.tile .value { font-size: 31px; font-weight: 700; letter-spacing: -.025em; margin: 5px 0 2px; line-height: 1.15;
+  font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-top: 12px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 10px 4px;
+  min-width: 0; box-shadow: var(--shadow); }
+.card.wide { grid-column: 1 / -1; }
+.card .note { color: var(--ink2); font-size: 12.5px; margin: 0 10px 8px; }
+.responsible { margin-top: 44px; background: linear-gradient(135deg, rgba(13, 148, 136, .07), rgba(249, 115, 22, .05)), var(--surface);
+  border: 1px solid var(--border); border-left: 4px solid var(--brand-2); border-radius: 18px; padding: 20px 24px;
+  box-shadow: var(--shadow); }
+.responsible h2::before { display: none; }
