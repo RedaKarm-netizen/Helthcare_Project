@@ -18,7 +18,8 @@
     --orange: #f97316;
     --green: #10b981;
   }
-  html, body { width: 2560px; height: 1440px; overflow: hidden; }
+  html { width: 100%; height: 100%; overflow: hidden; background: #0a1220; }
+  body { width: 2560px; height: 1440px; overflow: hidden; transform-origin: 0 0; }
   body {
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
     color: var(--ink);
@@ -431,5 +432,18 @@
     <div><b>43</b> checks passed</div>
   </div>
 </div>
+
+<script>
+  (function () {
+    function fit() {
+      var s = Math.min(window.innerWidth / 2560, window.innerHeight / 1440);
+      var x = (window.innerWidth - 2560 * s) / 2;
+      var y = (window.innerHeight - 1440 * s) / 2;
+      document.body.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    }
+    window.addEventListener('resize', fit);
+    fit();
+  })();
+</script>
 </body>
 </html>
