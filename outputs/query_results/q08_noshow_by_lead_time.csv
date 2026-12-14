@@ -1,8 +1,0 @@
-lead_time_bucket,appointments,no_shows,no_show_rate_pct
-Invalid (visit before booking),5,5,100
-Same day,38563,1792,4.65
-1-3 days,14675,3359,22.89
-4-7 days,17510,4413,25.20
-8-14 days,12025,3664,30.47
-15-30 days,17371,5661,32.59
-31+ days,10378,3425,33

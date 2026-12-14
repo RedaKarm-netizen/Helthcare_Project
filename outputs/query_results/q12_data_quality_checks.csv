@@ -1,6 +1,0 @@
-check_name,rows_affected
-age is NULL (was -1 in raw file),1
-"age = 0 (babies - valid, but check)",3539
-age > 100 (very old - rare),7
-visit date BEFORE booking date,5
-visit on a Saturday (rare),39
