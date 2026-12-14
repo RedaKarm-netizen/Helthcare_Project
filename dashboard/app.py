@@ -67,12 +67,35 @@ def view_content(payload: dict, segment: str, html, dcc) -> list:
     return children
 
 
+def evaluation_content(ev: dict, html) -> list:
+    """Model-level evaluation block for the Dash layout (same data as the HTML dashboard)."""
+    conf = ev["confusion"]
+    head = html.Tr([html.Th(conf["head"])] + [html.Th(c) for c in conf["columns"]])
+    rows = []
+    for r in conf["rows"]:
+        cells = [html.Th(r["label"], scope="row")]
+        for c in r["cells"]:
+            cells.append(html.Td([html.Span(c["value"], className="cm-n"), html.Span(c["sub"], className="cm-sub")],
+                                 className="cm-cell cm-" + c["tone"]))
+        rows.append(html.Tr(cells))
+    return [
+        html.H2("Model evaluation"),
+        html.Div(ev["blurb"], className="muted"),
+        html.Div([html.Div([html.Div(t["label"], className="label"), html.Div(t["value"], className="value"),
+                            html.Div(t["sub"], className="sub")], className="tile") for t in ev["tiles"]], className="tiles eval-six",
+                 style={"marginTop": "14px"}),
+        html.Div([html.H3(conf["title"]), html.P(conf["subtitle"], className="sub"),
+                  html.Div([html.Table([html.Thead(head), html.Tbody(rows)], className="cm")], className="cm-scroll"),
+                  html.P(conf["note"], className="note")], className="card wide eval-card", style={"marginTop": "16px"}),
+    ]
+
+
 def build_app(payload: dict):
     """Create the Dash app: a layout plus one callback."""
     from dash import Dash, Input, Output, dcc, html   # imported here so the rest of the file works without Dash installed
 
     meta = payload["meta"]
-    app = Dash(__name__, title="No-Show Dashboard")
+    app = Dash(__name__, title=meta["title"])
     banner = []
     if meta["is_sample"]:
         banner = [html.Div("Sample view: 200 real appointments used to test the layout and format. Percentages are noisy; do not draw conclusions.",
@@ -87,6 +110,7 @@ def build_app(payload: dict):
                   html.Div(dcc.Dropdown(id="segment", options=[{"label": s, "value": s} for s in payload["segments"]],
                                         value=payload["segments"][0], clearable=False), className="dropdown")], className="controls"),
         html.Div(id="content"),
+        *evaluation_content(payload["evaluation"], html),
         html.Div([html.H2("Responsible use and limits", style={"marginTop": "0"}), html.Ul([html.Li(x) for x in RESPONSIBLE])], className="responsible"),
     ], className="page")
 

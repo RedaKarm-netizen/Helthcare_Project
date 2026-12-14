@@ -4,7 +4,7 @@
   "use strict";
   var D = window.DASH;
   var NS = "http://www.w3.org/2000/svg";
-  var state = { segment: D.segments[0], tables: {} };
+  var state = { segment: D.segments[0], tables: {}, page: "evaluation" };
   function el(tag, attrs, kids) {
     var n = document.createElement(tag);
     for (var k in (attrs || {})) {
@@ -374,31 +374,318 @@
     return d;
   }
 
+  var DATA_PAGES = ["trends", "patients", "places", "predictions"];
   var SECTIONS = [
+    { id: "evaluation", title: "Model evaluation", blurb: "" },
+    { id: "calculator", title: "Risk calculator", blurb: "Start with a sample appointment or enter your own details, press Submit, and the model's prediction report appears here. It runs inside this page, offline." },
     { id: "trends", title: "Trends", blurb: "How the no-show rate and the number of appointments move over the six weeks of data." },
     { id: "patients", title: "Patient and appointment characteristics", blurb: "Who misses appointments, and which booking patterns go with it. Whiskers show the 95% range: wide whiskers mean few appointments, so treat the difference with care." },
     { id: "places", title: "Neighbourhoods", blurb: "A bar chart is used instead of a map because the data has no coordinates. The neighbourhood is the clinic location, not necessarily where the patient lives." },
     { id: "predictions", title: "Prediction results", blurb: "Every appointment has a risk score from the model, made by a model that never saw that appointment. The score ranks appointments; it is not a probability and cannot tell who will miss." }
   ];
 
+  function evalBlock(ev) {
+    var wrap = el("div", { class: "eval-wrap" });
+    var tbox = tiles(ev.tiles);
+    tbox.classList.add("eval-six");
+    wrap.appendChild(tbox);
+    var conf = ev.confusion, fig = el("figure", { class: "card wide eval-card" });
+    fig.appendChild(el("div", { class: "head" }, [el("div", {}, [el("h3", { text: conf.title }), el("p", { class: "sub", text: conf.subtitle })])]));
+    var t = el("table", { class: "cm" });
+    t.appendChild(el("thead", {}, [el("tr", {}, [
+      el("th", { text: conf.head }), el("th", { text: conf.columns[0] }), el("th", { text: conf.columns[1] })
+    ])]));
+    var body = el("tbody");
+    conf.rows.forEach(function (r) {
+      var tr = el("tr", {}, [el("th", { scope: "row", text: r.label })]);
+      r.cells.forEach(function (c) {
+        tr.appendChild(el("td", { class: "cm-cell cm-" + c.tone }, [
+          el("span", { class: "cm-n", text: c.value }), el("span", { class: "cm-sub", text: c.sub })
+        ]));
+      });
+      body.appendChild(tr);
+    });
+    t.appendChild(body);
+    fig.appendChild(el("div", { class: "cm-scroll" }, [t]));
+    if (conf.note) fig.appendChild(el("p", { class: "note", text: conf.note }));
+    wrap.appendChild(fig);
+    return wrap;
+  }
+
+  var forestCache = null;
+  function webForest() {
+    if (forestCache) return forestCache;
+    var m = D.model_web, bin = atob(m.forest.b64), n = bin.length, buf = new ArrayBuffer(n), u8 = new Uint8Array(buf);
+    for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    var N = m.n_nodes, featOff = 12 * N, rightOff = featOff + N + (N % 2);
+    forestCache = {
+      meta: m,
+      thr: new Float64Array(buf, 0, N), val: new Float32Array(buf, 8 * N, N),
+      feat: new Int8Array(buf, featOff, N), right: new Uint16Array(buf, rightOff, N)
+    };
+    return forestCache;
+  }
+  function webAgeGroup(age) {
+    var cuts = [12, 17, 34, 49, 64], labels = D.model_web.age_labels;
+    for (var i = 0; i < cuts.length; i++) if (age <= cuts[i]) return labels[i];
+    return labels[labels.length - 1];
+  }
+  function webScore(item) {
+    var F = webForest(), m = F.meta, x = new Float64Array(m.n_features), xf = m.num_features;
+    for (var i = 0; i < xf.length; i++) {
+      var name = xf[i], v = item[name];
+      if (name === "is_same_day") v = item.lead_days === 0 ? 1 : 0;
+      if (v === null || v === undefined || isNaN(v)) v = m.num_median[i];
+      x[i] = (v - m.num_mean[i]) / m.num_scale[i];
+    }
+    m.cats.forEach(function (spec) {
+      var key = spec.name === "age_group" ? webAgeGroup(item.age)
+        : spec.name === "neighbourhood" ? String(item.neighbourhood).trim().toUpperCase() : String(item[spec.name]);
+      var col = Object.prototype.hasOwnProperty.call(spec.values, key) ? spec.values[key] : spec.unknown;
+      if (col !== null && col !== undefined) x[spec.offset + col] = 1;
+    });
+    var total = 0, offs = m.forest.offsets;
+    for (var t = 0; t < m.n_trees; t++) {
+      var base = offs[t], node = base;
+      for (;;) {
+        var f = F.feat[node];
+        if (f < 0) { total += F.val[node]; break; }
+        node = x[f] <= F.thr[node] ? node + 1 : base + F.right[node];
+      }
+    }
+    return total / m.n_trees;
+  }
+  function webReport(item) {
+    var m = D.model_web, score = webScore(item);
+    var tier = score >= m.tier_cutoffs.high ? "High" : score >= m.tier_cutoffs.medium ? "Medium" : "Low";
+    var warnings = [];
+    if (m.known_neighbourhoods.indexOf(String(item.neighbourhood).trim().toUpperCase()) < 0)
+      warnings.push("Neighbourhood was not in the training data; it is treated as 'other', so this score is less reliable.");
+    if (item.lead_days > m.max_lead_days_seen)
+      warnings.push("Lead time is longer than any seen in training (" + m.max_lead_days_seen + " days); treat the score with extra caution.");
+    if (item.appointment_weekday === m.rare_weekday)
+      warnings.push("Saturday appointments are very rare in the training data (39 of 110,516).");
+    return { score: score, tier: tier, flagged: score >= m.threshold, action: m.actions[tier], warnings: warnings };
+  }
+  function calcValues() {
+    if (state.calc && state.calc.keys) return state.calc;
+    var m = D.model_web, known = m.known_neighbourhoods;
+    var base = { keys: true, age: 34, gender: "F", neighbourhood: known.indexOf("JARDIM CAMBURI") >= 0 ? "JARDIM CAMBURI" : known[0],
+      appointment_weekday: "Monday", lead_days: 7, prev_appointments: 0, prev_no_shows: 0, handicap: 0,
+      scholarship: 0, hypertension: 0, diabetes: 0, alcoholism: 0, sms_received: 0 };
+    if (m.examples && m.examples.length) {
+      state.calcExample = 0;
+      Object.keys(m.examples[0]).forEach(function (k) { base[k] = m.examples[0][k]; });
+    }
+    state.calc = base;
+    return state.calc;
+  }
+  function field(label, input, hint) {
+    return el("label", { class: "field" }, [el("span", { text: label }), input, hint ? el("small", { text: hint }) : null]);
+  }
+  function numInput(name, min, max, step) {
+    return el("input", { type: "number", name: name, min: min, max: max, step: step, value: calcValues()[name], inputmode: "numeric" });
+  }
+  function selInput(name, options) {
+    var s = el("select", { name: name });
+    options.forEach(function (o) { s.appendChild(el("option", { value: o[0], text: o[1] })); });
+    s.value = String(calcValues()[name]);
+    return s;
+  }
+  function checkInput(name, label) {
+    var box = el("input", { type: "checkbox", name: name });
+    box.checked = !!calcValues()[name];
+    return el("label", { class: "check" }, [box, el("span", { text: label })]);
+  }
+  function calcBlock() {
+    var m = D.model_web;
+    if (!m) return el("p", { class: "note", text: "This dashboard was built without the model data, so the calculator is unavailable." });
+    var wrap = el("div", { class: "calc-wrap" });
+    var form = el("form", { class: "card calc-form", novalidate: "novalidate" });
+    form.appendChild(el("div", { class: "head" }, [el("div", {}, [
+      el("h3", { text: "Appointment details" }),
+      el("p", { class: "sub", text: "Start with the sample appointment, change any field if you like, then press Submit to get the report. Nothing leaves this page." })
+    ])]));
+    var grid = el("div", { class: "form-grid" });
+    grid.appendChild(field("Age (years)", numInput("age", 0, 110, 1)));
+    grid.appendChild(field("Gender", selInput("gender", [["F", "Female"], ["M", "Male"]])));
+    grid.appendChild(field("Neighbourhood (clinic location)", selInput("neighbourhood",
+      m.known_neighbourhoods.map(function (n) { return [n, n]; }).concat([["__other__", "Other / not in the list"]]))));
+    grid.appendChild(field("Appointment weekday", selInput("appointment_weekday", m.weekdays.map(function (d) { return [d, d]; }))));
+    grid.appendChild(field("Days between booking and appointment", numInput("lead_days", 0, 365, 1), "0 = booked for the same day"));
+    grid.appendChild(field("Earlier appointments", numInput("prev_appointments", 0, 1000, 1), "Booked before this one"));
+    grid.appendChild(field("Earlier no-shows", numInput("prev_no_shows", 0, 1000, 1), "Missed out of the earlier ones"));
+    grid.appendChild(field("Handicap level", selInput("handicap", [[0, "0 – none"], [1, "1"], [2, "2"], [3, "3"], [4, "4 – very high"]]), "As recorded in the data (0–4)"));
+    form.appendChild(grid);
+    var checks = el("div", { class: "checks" });
+    [["scholarship", "Scholarship"], ["hypertension", "Hypertension"], ["diabetes", "Diabetes"], ["alcoholism", "Alcoholism"], ["sms_received", "SMS reminder sent"]]
+      .forEach(function (x) { checks.appendChild(checkInput(x[0], x[1])); });
+    form.appendChild(checks);
+    var actions = el("div", { class: "calc-actions" });
+    var hasExamples = !!(m.examples && m.examples.length);
+    var fillBtn = el("button", { type: "button", class: "btn-ghost", text: "Fill data" });
+    if (hasExamples) actions.appendChild(fillBtn);
+    actions.appendChild(el("button", { type: "submit", class: "btn-primary", text: "Submit" }));
+    form.appendChild(actions);
+    form.appendChild(el("p", { class: "note", text: "Runs the saved " + D.meta.best_model + " (" + m.n_trees + " trees, trained on " + m.trained_rows.toLocaleString("en-US") + " appointments) inside this page. It is the same model behind the Predictions section." }));
+
+    var result = el("figure", { class: "card calc-result" });
+    function drawPlaceholder(msg) {
+      while (result.firstChild) result.removeChild(result.firstChild);
+      result.classList.remove("is-stale");
+      result.appendChild(el("div", { class: "head" }, [el("div", {}, [
+        el("h3", { text: "Prediction report" }),
+        el("p", { class: "sub", text: "The model's risk score, tier, suggested action and any warnings." })
+      ])]));
+      result.appendChild(el("p", { class: "calc-empty", text: msg || "Fill in the appointment data and press Submit." }));
+    }
+    function drawResult(rep, note, stale) {
+      while (result.firstChild) result.removeChild(result.firstChild);
+      result.classList.toggle("is-stale", !!stale);
+      result.appendChild(el("div", { class: "head" }, [el("div", {}, [
+        el("h3", { text: "Prediction report" }),
+        el("p", { class: "sub", text: "Risk score from 0 to 1: higher means more likely to miss, relative to the other appointments. It ranks; it is not a probability." })
+      ])]));
+      result.appendChild(el("div", { class: "calc-score-line" }, [
+        el("span", { class: "calc-score-num", text: rep.score.toFixed(3) }),
+        el("span", { class: "calc-tier tier-" + rep.tier.toLowerCase(), text: rep.tier + " risk tier" })
+      ]));
+      var fill = el("span", { class: "calc-meter-fill tier-bg-" + rep.tier.toLowerCase() });
+      fill.style.width = (Math.max(0, Math.min(1, rep.score)) * 100) + "%";
+      var meter = el("div", { class: "calc-meter", role: "img", "aria-label": "Risk score " + rep.score.toFixed(3) + " on a 0 to 1 scale" }, [fill]);
+      [m.tier_cutoffs.medium, m.tier_cutoffs.high].forEach(function (cut) {
+        var tick = el("i", { class: "calc-tick" });
+        tick.style.left = (Math.max(0, Math.min(1, cut)) * 100) + "%";
+        meter.appendChild(tick);
+      });
+      result.appendChild(meter);
+      result.appendChild(el("p", { class: "calc-action" }, [el("strong", { text: "Suggested action: " }), document.createTextNode(rep.action)]));
+      result.appendChild(el("p", { class: "note", text: "Tier cut-offs from the model card: High ≥ " + m.tier_cutoffs.high.toFixed(3) + " (riskiest 20%), Medium ≥ " + m.tier_cutoffs.medium.toFixed(3) + " (next 30%), Low below that (lowest 50%)." }));
+      if (note) result.appendChild(el("p", { class: "calc-warn", text: note }));
+      if (rep.warnings.length) {
+        var ul = el("ul", { class: "calc-warn" });
+        rep.warnings.forEach(function (w) { ul.appendChild(el("li", { text: w })); });
+        result.appendChild(ul);
+      }
+      result.appendChild(el("p", { class: "note", text: m.policy }));
+      if (stale) result.appendChild(el("p", { class: "calc-stale", text: "Details changed since this report — press Submit to update it." }));
+    }
+    function readInputs() {
+      var vals = calcValues();
+      grid.querySelectorAll("input[type=number]").forEach(function (inp) {
+        var v = parseInt(inp.value, 10);
+        if (isNaN(v)) v = 0;
+        vals[inp.name] = Math.max(parseInt(inp.min, 10), Math.min(parseInt(inp.max, 10), v));
+      });
+      grid.querySelectorAll("select").forEach(function (s) { vals[s.name] = s.name === "handicap" ? parseInt(s.value, 10) : s.value; });
+      checks.querySelectorAll("input[type=checkbox]").forEach(function (b) { vals[b.name] = b.checked ? 1 : 0; });
+    }
+    function writeInputs(vals) {
+      grid.querySelectorAll("input[type=number]").forEach(function (inp) { inp.value = vals[inp.name]; });
+      grid.querySelectorAll("select").forEach(function (s) { s.value = String(vals[s.name]); });
+      checks.querySelectorAll("input[type=checkbox]").forEach(function (b) { b.checked = !!vals[b.name]; });
+    }
+    function markStale() {
+      if (!state.calcReport) return;
+      state.calcStale = true;
+      drawResult(state.calcReport.rep, state.calcReport.note, true);
+    }
+    function submit() {
+      readInputs();
+      var vals = calcValues(), note = null, item = {};
+      Object.keys(vals).forEach(function (k) { if (k !== "keys") item[k] = vals[k]; });
+      if (item.prev_no_shows > item.prev_appointments) {
+        note = "Earlier no-shows cannot be more than earlier appointments; the score uses " + item.prev_appointments + ".";
+        item.prev_no_shows = item.prev_appointments;
+      }
+      if (item.neighbourhood === "__other__") item.neighbourhood = "__OTHER__";
+      state.calcReport = { rep: webReport(item), note: note };
+      state.calcStale = false;
+      drawResult(state.calcReport.rep, note, false);
+    }
+    form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
+    form.addEventListener("input", function () { readInputs(); markStale(); });
+    form.addEventListener("change", function () { readInputs(); markStale(); });
+    fillBtn.addEventListener("click", function () {
+      state.calcExample = ((state.calcExample || 0) + 1) % m.examples.length;
+      var c = calcValues(), ex = m.examples[state.calcExample];
+      Object.keys(ex).forEach(function (k) { c[k] = ex[k]; });
+      writeInputs(c);
+      state.calcReport = null;
+      state.calcStale = false;
+      drawPlaceholder("Sample appointment loaded. Press Submit to see the report.");
+    });
+    wrap.appendChild(form);
+    wrap.appendChild(result);
+    if (state.calcReport) drawResult(state.calcReport.rep, state.calcReport.note, !!state.calcStale);
+    else drawPlaceholder();
+    return wrap;
+  }
+
+  function pageIds() {
+    return SECTIONS.map(function (S) { return S.id; }).concat(["responsible"]);
+  }
+  function updateTabs() {
+    Array.prototype.forEach.call(document.querySelectorAll("nav.anchors a"), function (a) {
+      if (a.getAttribute("href") === "#" + state.page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  }
+  function jumpTop() {
+    var root = document.documentElement, prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = prev;
+  }
+  function setPage(id) {
+    if (pageIds().indexOf(id) < 0) id = SECTIONS[0].id;
+    if (id === state.page) return;
+    state.page = id;
+    try { window.history.replaceState(null, "", "#" + id); } catch (e) { /* hash-only history can be blocked on file:// */ }
+    render();
+    jumpTop();
+  }
   function render() {
     var v = D.views[state.segment];
     hideTip();
-    $("#segnote").textContent = v.note || ("Showing " + v.n.toLocaleString("en-US") + " appointments.");
-    var k = $("#kpis"); while (k.firstChild) k.removeChild(k.firstChild); k.appendChild(tiles(v.tiles));
-    var host = $("#sections"); while (host.firstChild) host.removeChild(host.firstChild);
-    var cards = [];
-    SECTIONS.forEach(function (S) {
-      var sec = el("section", { id: S.id, "aria-labelledby": "h-" + S.id });
-      sec.appendChild(el("h2", { id: "h-" + S.id, text: S.title }));
-      sec.appendChild(el("p", { class: "blurb", text: S.blurb }));
-      if (S.id === "predictions") sec.appendChild(tiles(v.pred_tiles));
-      var grid = el("div", { class: "grid" });
-      v.sections[S.id].forEach(function (spec) { var c = card(spec); cards.push(c); grid.appendChild(c); });
-      sec.appendChild(grid);
-      if (S.id === "places") sec.appendChild(nbTable(v.neighbourhood_table, D.meta.min_group));
+    var host = $("#sections"), resp = $("#responsible");
+    while (host.firstChild) host.removeChild(host.firstChild);
+    host._cards = [];
+    updateTabs();
+    var isData = DATA_PAGES.indexOf(state.page) >= 0;
+    $(".controls").hidden = !isData;
+    var k = $("#kpis");
+    k.hidden = !isData;
+    if (isData) {
+      $("#segnote").textContent = v.note || ("Showing " + v.n.toLocaleString("en-US") + " appointments.");
+      while (k.firstChild) k.removeChild(k.firstChild);
+      k.appendChild(tiles(v.tiles));
+    }
+    if (state.page === "responsible") {
+      resp.hidden = false;
+      return;
+    }
+    resp.hidden = true;
+    var S = SECTIONS.filter(function (x) { return x.id === state.page; })[0];
+    if (!S) return;
+    var sec = el("section", { class: "page", id: S.id, "aria-labelledby": "h-" + S.id });
+    sec.appendChild(el("h2", { id: "h-" + S.id, text: S.title }));
+    sec.appendChild(el("p", { class: "blurb", text: S.id === "evaluation" ? D.evaluation.blurb : S.blurb }));
+    if (S.id === "evaluation") {
+      sec.appendChild(evalBlock(D.evaluation));
       host.appendChild(sec);
-    });
+      return;
+    }
+    if (S.id === "calculator") {
+      sec.appendChild(calcBlock());
+      host.appendChild(sec);
+      return;
+    }
+    if (S.id === "predictions") sec.appendChild(tiles(v.pred_tiles));
+    var cards = [], grid = el("div", { class: "grid" });
+    v.sections[S.id].forEach(function (spec) { var c = card(spec); cards.push(c); grid.appendChild(c); });
+    sec.appendChild(grid);
+    if (S.id === "places") sec.appendChild(nbTable(v.neighbourhood_table, D.meta.min_group));
+    host.appendChild(sec);
     cards.forEach(function (c) { if (c._pending) c._pending(); });   // draw after the cards are in the page (they need a width)
     host._cards = cards;
   }
@@ -416,6 +703,15 @@
     var sel = $("#segment");
     D.segments.forEach(function (s) { sel.appendChild(el("option", { value: s, text: s })); });
     sel.addEventListener("change", function () { state.segment = sel.value; render(); });
+    var hashPage = (location.hash || "").replace(/^#/, "");
+    if (pageIds().indexOf(hashPage) >= 0) state.page = hashPage;
+    Array.prototype.forEach.call(document.querySelectorAll("nav.anchors a"), function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        setPage(a.getAttribute("href").slice(1));
+      });
+    });
+    window.addEventListener("hashchange", function () { setPage((location.hash || "").replace(/^#/, "")); });
     var tb = $("#themebtn"), modes = ["auto", "light", "dark"], mi = 0;
     tb.addEventListener("click", function () {
       mi = (mi + 1) % 3; var md = modes[mi];
@@ -425,6 +721,7 @@
     var timer = null;
     window.addEventListener("resize", function () { clearTimeout(timer); timer = setTimeout(function () { ($("#sections")._cards || []).forEach(function (c) { c._redraw(); }); }, 120); });
     render();
+    jumpTop();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

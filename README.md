@@ -153,13 +153,15 @@ python scripts/run_queries.py     # runs sql/queries.sql, writes outputs/query_r
 
 ## 5. The dashboard
 
-`dashboard/noshow_dashboard.html` shows, for **all appointments or any of 14 segments** (a gender, an age group, scholarship, SMS, same-day booking, earlier no-show ...):
+`dashboard/noshow_dashboard.html` shows, for **all appointments or any of 14 segments** (a gender, an age group, scholarship, SMS, same-day booking, earlier no-show ...). Each section opens in its own tab from the sticky tab bar, so the page stays short; the **Show** segment selector applies to the four data tabs (Trends, Patients, Neighbourhoods, Predictions). The default tab is **Model evaluation** (same for every segment):
 
 * **KPIs** — appointments, no-show rate with its 95 % range, same-day share, high-risk share, no-shows caught
 * **Trends** — weekly no-show rate and volume, and the rate by weekday
 * **Patient and appointment characteristics** — age, waiting time, risk factors, SMS (compared fairly), earlier no-shows
 * **Neighbourhoods** — bar charts (the data has no coordinates, so no map); neighbourhood = clinic location
 * **Prediction results** — real no-show rate by risk tier and score group, score distribution, model comparison, fairness check
+* **Model evaluation** — held-out test-set accuracy, precision, recall, F1, ROC-AUC, PR-AUC and the confusion matrix (model-level, same for every segment)
+* **Risk calculator** — the form starts filled with a real sample appointment (`Fill data` cycles through a few low/medium/high-risk ones); change anything, press **Submit**, and a prediction report shows the risk score, tier, suggested action and warnings from the same saved Random Forest. It runs offline inside the page (the fitted trees are embedded when the dashboard is built), so it works from the local file with no server
 * a **Responsible use** box and a *Table view* button under every chart
 
 `dashboard/noshow_dashboard_sample200.html` is the same dashboard built from the **200-row sample** (`sample_200.csv`), with a warning banner: its percentages are noisy and only show the layout.
@@ -219,7 +221,7 @@ The raw file is excluded from the repository (`.gitignore`) because it is not ou
 **Tested**
 
 * **All 43 automatic checks can pass** (`python -m unittest discover tests`): 39 checks of the SQL files and the CSV-parsing helpers, cleaning rules and the leak-free `prev_no_shows`, the 200-row sample, the model metrics and predictions, the dashboard numbers and chart specs, the API logic, and the numbers in `docs/report.md`; plus **4 live database checks** (the loaded database, the CHECK rules refusing bad rows, and the 12 queries returning the promised totals). The database group is skipped, not failed, when the database has not been built (see below).
-* **The stand-alone HTML dashboard** was opened in a real browser (Chromium): no console errors, all 15 views redraw with their charts, and it fits a phone-width screen.
+* **The stand-alone HTML dashboard** was opened in a real browser (Chromium): no console errors, all 15 views redraw with their charts, and it fits a phone-width screen. The embedded risk calculator gave the same scores as scikit-learn's `predict_proba` for the checked appointments, including warnings for unseen neighbourhoods, long lead times and Saturday.
 * **The Dash app and the FastAPI service were started and used over HTTP on 8 December 2026** (Plotly 7.2.0, Dash 3.4.0, uvicorn): all 15 Dash segments rendered, `/health`, `/model-info` and `/predict` answered, and identifier fields were rejected.
 * The model was checked for **leakage** with a shuffled-label control (ROC-AUC 0.498, as it should be).
 * A **from-scratch rebuild** (`python run_pipeline.py` in a clean copy of the repository containing only the code and the raw CSV) was run and compared with the committed results: the cleaned data, all 12 query results, every model metric, the model card, the fairness tables and both dashboards matched.

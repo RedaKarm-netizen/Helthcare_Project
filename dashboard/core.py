@@ -291,7 +291,235 @@ def model_level_charts(metrics: dict, fairness: pd.DataFrame) -> list:
     return [cmp_chart, fair_chart]
 
 
-def build_dashboard(df: pd.DataFrame, metrics: dict, fairness: pd.DataFrame, label: str, source_note: str) -> dict:
+def evaluation_block(metrics: dict) -> dict:
+    """Held-out test-set results for the chosen model. Model-level: the same for every segment."""
+    best = metrics["best_model"]
+    m = metrics["models"][best]
+    cm = m["confusion_matrix"]
+    ci = m.get("ci95", {})
+    n = m["n"]
+
+    def ci_text(key, fmt="{:.3f}"):
+        return f"95% range {fmt.format(ci[key][0])}-{fmt.format(ci[key][1])}" if key in ci else ""
+
+    def cell(k, sub, tone):
+        return {"value": f"{k:,}", "sub": sub, "tone": tone}
+
+    pr_random = m["positives"] / n
+    tiles = [
+        {"label": "Accuracy", "value": f"{100 * m['accuracy']:.1f}%",
+         "sub": f"always guessing 'attends' gives {100 * (n - m['positives']) / n:.1f}%"},
+        {"label": "Precision", "value": f"{100 * m['precision']:.1f}%",
+         "sub": "of flagged appointments, the share that really missed"},
+        {"label": "Recall", "value": f"{100 * m['recall']:.1f}%",
+         "sub": "of real no-shows, the share that was flagged"},
+        {"label": "F1 score", "value": f"{m['f1']:.3f}", "sub": ci_text("f1") or "balance of precision and recall"},
+        {"label": "ROC-AUC", "value": f"{m['roc_auc']:.3f}",
+         "sub": (ci_text("roc_auc") + " · random 0.50") if "roc_auc" in ci else "random 0.50"},
+        {"label": "PR-AUC", "value": f"{m['pr_auc']:.3f}",
+         "sub": (ci_text("pr_auc") + f" · random {pr_random:.3f}") if "pr_auc" in ci else f"random {pr_random:.3f}"},
+    ]
+    confusion = {
+        "title": "Confusion matrix at the chosen cut-off",
+        "subtitle": f"Rows show what really happened; columns show what {best} said on the {n:,} held-out test appointments.",
+        "head": "Actual outcome",
+        "columns": [f"Flagged high-risk (score ≥ {m['threshold']:.3f})", "Not flagged"],
+        "rows": [
+            {"label": "No-show", "cells": [
+                cell(cm["tp"], f"true positives · {100 * m['recall']:.1f}% of no-shows caught", "good"),
+                cell(cm["fn"], "false negatives · no-shows missed", "miss")]},
+            {"label": "Attended", "cells": [
+                cell(cm["fp"], "false positives · unnecessary flags", "miss"),
+                cell(cm["tn"], f"true negatives · {100 * cm['tn'] / (cm['tn'] + cm['fp']):.1f}% of attendees not flagged", "good")]},
+        ],
+        "note": "Each cell shows the number of test appointments. Counts come from outputs/model/model_metrics.json; "
+                "the cut-off was chosen during training, not after seeing this test set.",
+    }
+    return {
+        "tiles": tiles,
+        "blurb": f"Measured once on the {n:,} held-out test appointments, which the model never saw while training. "
+                 "These figures describe the whole model, so they stay the same for every segment.",
+        "confusion": confusion,
+    }
+
+
+def export_web_model(bundle_path, card_path) -> dict:
+    """Export the fitted model and its preprocessing so the browser can score an appointment offline."""
+    import base64
+
+    import joblib
+
+    bundle = joblib.load(bundle_path)
+    card = json.loads(Path(card_path).read_text(encoding="utf-8"))
+    pipe = bundle["pipeline"]
+    prep = pipe.named_steps["prep"]
+    fitted = list(prep.transformers_)
+    num_steps = fitted[0][1].named_steps
+    cat_cols = list(fitted[1][2])
+    onehot = fitted[1][1].named_steps["onehot"]
+
+    num_features = list(bundle["numeric_features"])
+    num_median = [float(v) for v in num_steps["fill"].statistics_]
+    num_mean = [float(v) for v in num_steps["scale"].mean_]
+    num_scale = [float(v) for v in num_steps["scale"].scale_]
+
+    offset, cats = len(num_mean), []
+    for f, name in enumerate(cat_cols):
+        mapping = onehot._default_to_infrequent_mappings[f]
+        values = {str(c): int(mapping[i]) if mapping is not None else i for i, c in enumerate(onehot.categories_[f])}
+        unknown = int(onehot._n_features_outs[f] - 1) if onehot._infrequent_indices[f] is not None else None
+        cats.append({"name": name, "offset": offset, "values": values, "unknown": unknown})
+        offset += int(onehot._n_features_outs[f])
+
+    clf = pipe.named_steps["model"]
+    feats, rights, thrs, vals, offsets = [], [], [], [], [0]
+    for est in clf.estimators_:
+        tree = est.tree_
+        base = offsets[-1]
+        for i in range(tree.node_count):
+            left, right = int(tree.children_left[i]), int(tree.children_right[i])
+            if left == -1:
+                feats.append(-1)
+                rights.append(0)
+                thrs.append(0.0)
+                vals.append(float(tree.value[i][0][1]))
+            else:
+                if left != i + 1 or right <= i:
+                    raise ValueError("tree nodes are not stored in left-first order")
+                feats.append(int(tree.feature[i]))
+                rights.append(right)
+                thrs.append(float(tree.threshold[i]))
+                vals.append(0.0)
+        offsets.append(base + tree.node_count)
+
+    n_nodes = offsets[-1]
+    raw = (np.asarray(thrs, dtype="<f8").tobytes()
+           + np.asarray(vals, dtype="<f4").tobytes()
+           + np.asarray(feats, dtype=np.int8).tobytes()
+           + (b"\x00" if n_nodes % 2 else b"")
+           + np.asarray(rights, dtype="<u2").tobytes())
+
+    return {
+        "n_trees": len(clf.estimators_),
+        "n_features": offset,
+        "n_nodes": n_nodes,
+        "num_features": num_features,
+        "num_median": num_median,
+        "num_mean": num_mean,
+        "num_scale": num_scale,
+        "cats": cats,
+        "forest": {"b64": base64.b64encode(raw).decode("ascii"), "offsets": offsets},
+        "trained_rows": int(bundle["trained_on_rows"]),
+        "threshold": float(bundle["threshold"]),
+        "tier_cutoffs": {"high": float(card["tier_cutoffs"]["high"]), "medium": float(card["tier_cutoffs"]["medium"])},
+        "age_labels": AGE_ORDER,
+        "weekdays": WEEKDAY_ORDER,
+        "known_neighbourhoods": sorted(str(c) for c in onehot.categories_[cat_cols.index("neighbourhood")]),
+        "max_lead_days_seen": 179,
+        "rare_weekday": "Saturday",
+        "actions": {
+            "High": "Consider an extra reminder or a friendly confirmation call. Do not cancel, double-book or reduce care.",
+            "Medium": "Standard reminder process.",
+            "Low": "No extra action needed.",
+        },
+        "policy": "Decision support only: use the tier to decide who may get an extra reminder or confirmation call. "
+                  "Never use it to refuse, delay or de-prioritise care. The score ranks appointments; it is not a probability.",
+    }
+
+
+def web_age_group(age: float) -> str:
+    cuts = [12, 17, 34, 49, 64]
+    for label, cut in zip(AGE_ORDER, cuts):
+        if age <= cut:
+            return label
+    return AGE_ORDER[-1]
+
+
+def score_web_model(model: dict, item: dict) -> dict:
+    """Score one appointment with the exported web model (same calculation the browser runs)."""
+    import base64
+
+    raw = base64.b64decode(model["forest"]["b64"])
+    n_nodes = model["n_nodes"]
+    thr = np.frombuffer(raw, dtype="<f8", count=n_nodes, offset=0)
+    val = np.frombuffer(raw, dtype="<f4", count=n_nodes, offset=8 * n_nodes)
+    feat = np.frombuffer(raw, dtype=np.int8, count=n_nodes, offset=12 * n_nodes)
+    right_off = 13 * n_nodes + (n_nodes % 2)
+    right = np.frombuffer(raw, dtype="<u2", count=n_nodes, offset=right_off)
+
+    x = np.zeros(model["n_features"], dtype=float)
+    for i, name in enumerate(model["num_features"]):
+        v = item.get(name)
+        if name == "is_same_day":
+            v = 1 if item.get("lead_days") == 0 else 0
+        if v is None:
+            v = model["num_median"][i]
+        x[i] = (float(v) - model["num_mean"][i]) / model["num_scale"][i]
+
+    age = float(item.get("age", 0))
+    keys = {"gender": lambda: str(item.get("gender", "")),
+            "neighbourhood": lambda: str(item.get("neighbourhood", "")).strip().upper(),
+            "appointment_weekday": lambda: str(item.get("appointment_weekday", "")),
+            "age_group": lambda: web_age_group(age)}
+    for spec in model["cats"]:
+        key = keys[spec["name"]]()
+        col = spec["values"].get(key, spec["unknown"])
+        if col is not None:
+            x[spec["offset"] + col] = 1.0
+
+    offsets = model["forest"]["offsets"]
+    total = 0.0
+    for t in range(model["n_trees"]):
+        base, i = offsets[t], offsets[t]
+        while True:
+            f = int(feat[i])
+            if f < 0:
+                total += float(val[i])
+                break
+            i = i + 1 if x[f] <= thr[i] else base + int(right[i])
+    score = total / model["n_trees"]
+    high, medium = model["tier_cutoffs"]["high"], model["tier_cutoffs"]["medium"]
+    tier = "High" if score >= high else "Medium" if score >= medium else "Low"
+    warnings = []
+    nb = keys["neighbourhood"]()
+    if nb not in model["known_neighbourhoods"]:
+        warnings.append("Neighbourhood was not in the training data; it is treated as 'other', so this score is less reliable.")
+    if float(item.get("lead_days", 0)) > model["max_lead_days_seen"]:
+        warnings.append(f"Lead time is longer than any seen in training ({model['max_lead_days_seen']} days); treat the score with extra caution.")
+    if item.get("appointment_weekday") == model["rare_weekday"]:
+        warnings.append("Saturday appointments are very rare in the training data (39 of 110,516).")
+    return {"risk_score": round(score, 4), "risk_tier": tier, "flagged": bool(score >= model["threshold"]),
+            "suggested_action": model["actions"][tier], "warnings": warnings}
+
+
+WEB_EXAMPLE_COLS = ["age", "gender", "neighbourhood", "appointment_weekday", "lead_days", "prev_appointments",
+                    "prev_no_shows", "handicap", "scholarship", "hypertension", "diabetes", "alcoholism", "sms_received"]
+
+
+def web_examples(df: pd.DataFrame) -> list[dict]:
+    """A few real appointments (up to two per risk tier) for the calculator's Fill data button."""
+    sub = df.dropna(subset=WEB_EXAMPLE_COLS)
+    picks = []
+    if "risk_tier" in sub.columns and sub["risk_tier"].notna().any():
+        for tier in ("Low", "Medium", "High"):
+            part = sub[sub["risk_tier"] == tier]
+            if len(part):
+                picks.append(part.sample(min(2, len(part)), random_state=17))
+    if not picks:
+        picks.append(sub.sample(min(3, len(sub)), random_state=17))
+    out = []
+    for part in picks:
+        for _, r in part.iterrows():
+            item = {}
+            for c in WEB_EXAMPLE_COLS:
+                v = r[c]
+                item[c] = float(v) if c == "age" else str(v) if c in ("gender", "neighbourhood", "appointment_weekday") else int(v)
+            out.append(item)
+    return out
+
+
+def build_dashboard(df: pd.DataFrame, metrics: dict, fairness: pd.DataFrame, label: str, source_note: str,
+                    model_web: dict | None = None) -> dict:
     n = len(df)
     best = metrics["best_model"]
     bm = metrics["models"][best]
@@ -307,14 +535,19 @@ def build_dashboard(df: pd.DataFrame, metrics: dict, fairness: pd.DataFrame, lab
         v = build_view(sub, ctx)
         v["sections"]["predictions"] = v["sections"]["predictions"] + model_charts
         views[name] = v
-    return {
-        "meta": {"title": "Healthcare Appointment No-Show Dashboard", "label": label, "is_sample": n < 5000, "rows": n,
+    payload = {
+        "meta": {"title": "Healthcare Appointment No-Show Dashboard — Model Evaluation", "label": label, "is_sample": n < 5000, "rows": n,
                  "date_from": str(df["appointment_date"].min().date()), "date_to": str(df["appointment_date"].max().date()),
                  "overall_rate": round(ctx["overall_rate"], 2), "min_group": ctx["min_n"], "source_note": source_note,
                  "best_model": best, "test_roc_auc": round(bm["roc_auc"], 3), "test_pr_auc": round(bm["pr_auc"], 3),
                  "test_rows": metrics["split"]["test_rows"], "top20_recall": round(bm["recall_top"], 4),
                  "top20_precision": round(bm["precision_top"], 4)},
-        "segments": list(views), "views": views}
+        "segments": list(views), "views": views, "evaluation": evaluation_block(metrics)}
+    if model_web is not None:
+        web = dict(model_web)
+        web["examples"] = web_examples(df)
+        payload["model_web"] = web
+    return payload
 
 
 def to_plotly(spec: dict) -> dict:

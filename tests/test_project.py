@@ -317,6 +317,76 @@ class TestDashboard(unittest.TestCase):
         self.assertEqual(self.full["meta"]["test_roc_auc"], round(best["roc_auc"], 3))
         self.assertEqual(self.full["meta"]["test_pr_auc"], round(best["pr_auc"], 3))
 
+    def test_evaluation_block_matches_model_metrics(self):
+        best = self.metrics["models"][self.metrics["best_model"]]
+        for payload in (self.full, self.sample):
+            ev = payload["evaluation"]
+            labels = {t["label"]: t["value"] for t in ev["tiles"]}
+            self.assertEqual(labels["Accuracy"], f"{100 * best['accuracy']:.1f}%")
+            self.assertEqual(labels["Precision"], f"{100 * best['precision']:.1f}%")
+            self.assertEqual(labels["Recall"], f"{100 * best['recall']:.1f}%")
+            self.assertEqual(labels["F1 score"], f"{best['f1']:.3f}")
+            self.assertEqual(labels["ROC-AUC"], f"{best['roc_auc']:.3f}")
+            self.assertEqual(labels["PR-AUC"], f"{best['pr_auc']:.3f}")
+            cm = best["confusion_matrix"]
+            cells = [c for r in ev["confusion"]["rows"] for c in r["cells"]]
+            self.assertEqual([c["value"] for c in cells],
+                             [f"{cm['tp']:,}", f"{cm['fn']:,}", f"{cm['fp']:,}", f"{cm['tn']:,}"])
+
+    def test_web_model_payload_matches_saved_model(self):
+        import base64
+        card = json.loads((ROOT / "outputs" / "model" / "model_card.json").read_text(encoding="utf-8"))
+        for payload in (self.full, self.sample):
+            wm = payload["model_web"]
+            self.assertEqual(wm["n_trees"], 200)
+            self.assertEqual(wm["n_features"], 95)
+            self.assertEqual(wm["n_nodes"], wm["forest"]["offsets"][-1])
+            self.assertEqual(len(wm["forest"]["offsets"]), wm["n_trees"] + 1)
+            self.assertEqual(wm["tier_cutoffs"], card["tier_cutoffs"])
+            self.assertEqual(len(base64.b64decode(wm["forest"]["b64"])), 15 * wm["n_nodes"] + (wm["n_nodes"] % 2))
+            self.assertGreaterEqual(len(wm["examples"]), 1)
+            self.assertTrue({"age", "gender", "neighbourhood", "lead_days", "appointment_weekday"} <= set(wm["examples"][0]))
+
+    def test_web_model_scores_match_sklearn_pipeline(self):
+        import warnings
+        import joblib
+        sys.path.insert(0, str(ROOT / "dashboard"))
+        import core
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            bundle = joblib.load(ROOT / "outputs" / "model" / "model.joblib")
+            rows = self.df.sample(8, random_state=7)
+            X = pd.DataFrame({
+                "age": rows["age"], "gender": rows["gender"], "neighbourhood": rows["neighbourhood"],
+                "appointment_weekday": rows["appointment_weekday"], "lead_days": rows["lead_days"],
+                "prev_appointments": rows["prev_appointments"], "prev_no_shows": rows["prev_no_shows"],
+                "handicap": rows["handicap"], "scholarship": rows["scholarship"],
+                "hypertension": rows["hypertension"], "diabetes": rows["diabetes"],
+                "alcoholism": rows["alcoholism"], "sms_received": rows["sms_received"]})
+            X["is_same_day"] = (X["lead_days"] == 0).astype(int)
+            X["age_group"] = pd.cut(X["age"], bins=[-1, 12, 17, 34, 49, 64, 200],
+                                    labels=["0-12", "13-17", "18-34", "35-49", "50-64", "65+"]).astype(str)
+            X["neighbourhood"] = X["neighbourhood"].str.strip().str.upper()
+            probs = bundle["pipeline"].predict_proba(X[bundle["features"]])[:, 1]
+        fields = ["age", "gender", "neighbourhood", "appointment_weekday", "lead_days", "prev_appointments",
+                  "prev_no_shows", "handicap", "scholarship", "hypertension", "diabetes", "alcoholism", "sms_received"]
+        wm = self.full["model_web"]
+        for (_, r), p in zip(rows.iterrows(), probs):
+            item = {k: r[k] for k in fields}
+            item["neighbourhood"] = str(item["neighbourhood"]).strip().upper()
+            out = core.score_web_model(wm, item)
+            self.assertEqual(out["risk_score"], round(float(p), 4))
+            self.assertIn(out["risk_tier"], ("Low", "Medium", "High"))
+
+    def test_web_model_warns_on_unseen_neighbourhood_long_lead_and_saturday(self):
+        sys.path.insert(0, str(ROOT / "dashboard"))
+        import core
+        item = {"age": 40, "gender": "F", "neighbourhood": "NOWHERE", "appointment_weekday": "Saturday",
+                "lead_days": 300, "prev_appointments": 0, "prev_no_shows": 0, "handicap": 0, "scholarship": 0,
+                "hypertension": 0, "diabetes": 0, "alcoholism": 0, "sms_received": 0}
+        out = core.score_web_model(self.full["model_web"], item)
+        self.assertEqual(len(out["warnings"]), 3)
+
     def test_age_chart_matches_pandas(self):
         chart = next(c for c in self.full["views"]["All appointments"]["sections"]["patients"] if c["id"] == "age_group")
         want = self.df.groupby("age_group")["no_show"].mean().mul(100)
@@ -497,7 +567,7 @@ class TestReportAndReadme(unittest.TestCase):
     def test_required_sections_exist(self):
         for heading in ("## 6. Responsible use", "## 7. Limitations"):
             self.assertIn(heading, self.report)
-        self.assertIn("## 8. What was and was not tested", self.readme)      # other files point to this heading
+        self.assertIn("## 9. What was and was not tested", self.readme)
         for phrase in ("appointment type", "six weeks", "Appointment types"):
             self.assertIn(phrase, self.report)
 
